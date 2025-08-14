@@ -49,16 +49,23 @@ class Program:
         V = np.zeros((self.M, self.N))
         V[:, 0] = V_0
 
+        Delta_replication = np.zeros((self.M, self.N))
+
         for i in range(1, self.N):
             t = dt * i
 
             dS = self.SS[:, i] - self.SS[:, i - 1]
             d1 = ((r + 0.5 * sigma**2) * (T-t) - np.log(K / self.SS[:, i-1])) / (sigma * np.sqrt(T-t))
             Delta = self.Phi(d1)
-            dV = r * V[:, i - 1] * dt + (1 - r * dt) * Delta * dS
+            dV = r * (V[:, i - 1] - Delta * self.SS[:, i-1]) * dt + Delta * dS
             V[:, i] = V[:, i - 1] + dV
 
+            Delta_replication[:, i-1] = Delta
+
+
+
         V_exact = np.zeros((self.M, self.N))
+        Delta_exact = np.zeros((self.M, self.N))
 
         for i in range(0, self.N):
             t = dt * i
@@ -67,6 +74,8 @@ class Program:
             d2 = ((r - 0.5 * sigma ** 2) * (T - t) - np.log(K / self.SS[:, i])) / (sigma * np.sqrt(T - t))
             V_exact[:, i] = self.SS[:, i] * self.Phi(d1) - K * np.exp(-r * (T - t)) * self.Phi(d2)
 
+            Delta_exact[:, i] = self.Phi(d1)
+
         diff = V - V_exact
 
         #plt.plot(diff.T)
@@ -74,6 +83,10 @@ class Program:
         plt.plot(V_exact.T, "k")
         plt.plot(V.T, "r--")
         plt.legend(["Exact", "Replication"])
+
+        #Delta_diff = np.abs(Delta_replication - Delta_exact)
+        #plt.plot(Delta_diff[:, :-1].T, "k")
+
         plt.show()
 
 
